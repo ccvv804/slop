@@ -1,0 +1,25 @@
+MidiSynth64 Studio  |  Windows x64
+
+1. ZIP을 풀고 MidiSynth64Studio.exe를 실행하세요. 설치 과정은 없습니다.
+2. ‘SF2 열기’에서 악기 소리를 담은 SoundFont 2 파일(.sf2)을 고르세요.
+3. ‘MIDI 열기’에서 연주할 곡(.mid, .midi, .kar)을 고르면 재생됩니다.
+
+SF2와 MIDI를 함께 끌어 놓아도 됩니다. MIDI를 먼저 열면 SF2를 선택할 때까지 기다립니다.
+SF2만 열면 화면 건반이나 PC 키보드로 직접 연주할 수 있습니다.
+
+음원과 곡은 별도로 준비해 주세요. 여러 악기가 나오는 곡에는 피아노, 현악기, 드럼 등을
+갖춘 GM 호환 SF2를 권장합니다. ZIP이나 SF3는 직접 열 수 없습니다.
+
+Space   재생 / 일시 정지          Esc   정지 및 리셋
+Ctrl+F  SF2 열기                   Ctrl+O  MIDI 열기
+Ctrl+S  WAV 저장                   F4   보완용 SF2 추가 / 해제
+
+소리가 들리지 않으면 왼쪽 아래에서 ‘오디오 출력 다시 연결’을 선택하세요.
+사용 중인 음원에 필요한 악기가 있는지, 음소거와 음량 설정도 확인하세요.
+자세한 사용법은 docs/Guide.md에 있습니다.
+
+Quick start
+Extract the ZIP and run MidiSynth64Studio.exe. The interface is in Korean.
+Drop your own .sf2 and .mid files together or open them with Ctrl+F and Ctrl+O.
+Press Space to pause or resume. Use Ctrl+S to export a stereo WAV file.
+
