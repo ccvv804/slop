@@ -1,0 +1,145 @@
+diff --git a/libavcodec/aacdec.c b/libavcodec/aacdec.c
+index 83d90f5..1b18b4c 100644
+--- a/libavcodec/aacdec.c
++++ b/libavcodec/aacdec.c
+@@ -596,7 +596,6 @@ static void bsac_scale_bits_init(AACContext *ac, int sampling_rate_decoded, int
+                 * (double) block_size_samples / (double) sampling_rate_decoded);
+         bsac_scale_bits[layer] = (average_layer_bits / 8) * 8;
+     }
+-    ac->m4ac.sampling_index = sampling_rate_decoded;
+     if (init_pns_noise_nrg_model) {
+         int i;
+ 
+@@ -1233,7 +1232,7 @@ static int decode_bsac_scfband_si(BSAC *bsac,
+ 
+                     switch(m) {
+                     case 1:
+-                        bsac->che->ms_mask[g * maxSfb + sfb + 1] = 1;
++                        bsac->che->ms_mask[g * maxSfb + sfb] = 1;
+                         break;
+                     case 2:
+                         bsac->is_mask[g * maxSfb + sfb] = 1;
+@@ -1958,6 +1957,7 @@ static int decode_bsac_stream(AACContext *ac, BSAC *bsac, int target,
+         int s;
+ 
+         s = 0;
++        memset(bsac->che->ch[ch].sf_idx, 0, sizeof(bsac->che->ch[ch].sf_idx));
+         for (g = 0; g < bsac->che->ch[ch].ics.num_window_groups; g++) {
+             sample[ch][g] = &(sample_buf[ch][1024 * s / 8]);
+             sign_is_coded[ch][g] = &(sign_is_coded_buf[ch][1024 * s / 8]);
+@@ -1966,8 +1966,6 @@ static int decode_bsac_stream(AACContext *ac, BSAC *bsac, int target,
+             enc_vec[ch][g] = &(enc_vec_buf[ch][(1024 * s / 8) / 4]);
+             cur_snf[ch][g] = &(cur_snf_buf[ch][1024 * s / 8]);
+             s += bsac->che->ch[ch].ics.group_len[g];
+-            for (i = 0; i < MAX_SCFAC_BANDS; i++)
+-                bsac->che->ch[ch].sf_idx[g * maxSfb + i] = 0;
+             for (i = 0; i < 32; i++) {
+                 band_snf[ch][g][i] = 0;
+                 ModelIndex[ch][g][i] = 0;
+@@ -1991,7 +1989,7 @@ static int decode_bsac_stream(AACContext *ac, BSAC *bsac, int target,
+         stereo_si_coded[i] = 0;
+ 
+     layer_sfb[0] = 0;
+-    for (g = 0; g < bsac->che->ch[ch].ics.num_window_groups; g++) {
++    for (g = 0; g < bsac->che->ch[0].ics.num_window_groups; g++) {
+         layer_cband[g][0] = 0;
+         layer_index[g][0] = 0;
+     }
+@@ -2362,7 +2360,7 @@ static int decode_bsac_stream(AACContext *ac, BSAC *bsac, int target,
+ 
+             available_len -= cw_len;
+ 
+-            if (bsac->che->ch[ch].ics.window_sequence[0] == 2) {
++            if (bsac->che->ch[0].ics.window_sequence[0] == 2) {
+                 for (ch = 0; ch < nch; ch++) {
+                     for (g = 0; g < bsac->che->ch[ch].ics.num_window_groups; g++) {
+                         s_freq[ch][g] = e_freq[ch][g];
+@@ -2413,7 +2411,7 @@ static void decode_bsac_data(AACContext *ac, BSAC *bsac, int target,
+         bsac->top_band = bsac->short_sfb_top;
+     } else {
+         swb_offset[0][0] = 0;
+-        for (sfb = 0; sfb < bsac->long_sfb_top + 1; sfb++)
++        for (sfb = 0; sfb < bsac->long_sfb_top; sfb++)
+             swb_offset[0][sfb + 1] = swb_offset_long[sfb + 1];
+         bsac->top_band = bsac->long_sfb_top;
+     }
+@@ -3670,7 +3668,7 @@ static void bsac_ms_stereo(BSAC *bsac)
+ 
+     if (bsac->che->ch[0].ics.window_sequence[0] != EIGHT_SHORT_SEQUENCE) {
+         for (sfb = 0; sfb < maxSfb; sfb++) {
+-            if (bsac->che->ms_mask[sfb + 1] == 0)
++            if (bsac->che->ms_mask[sfb] == 0)
+                 continue;
+             for (i = swb_offset_long[sfb]; i < swb_offset_long[sfb + 1]; i++) {
+                 l = spectrum0[i];
+@@ -3691,7 +3689,7 @@ static void bsac_ms_stereo(BSAC *bsac)
+         for (w = 0; w < bsac->che->ch[0].ics.num_window_groups; w++) {
+             for (b = s; b < s + bsac->che->ch[0].ics.group_len[w]; b++) {
+                 for (sfb = 0; sfb < maxSfb; sfb++) {
+-                    if (bsac->che->ms_mask[w * maxSfb + sfb + 1] == 0)
++                    if (bsac->che->ms_mask[w * maxSfb + sfb] == 0)
+                         continue;
+                     for (i = swb_offset_short[sfb]; i < swb_offset_short[sfb
+                             + 1]; i++) {
+@@ -3746,7 +3744,7 @@ static int bsac_decode_frame(AACContext *ac, BSAC *bsac, int target_br,
+     bsac->base_snf_thr = get_bits(gb, 2) + 1;
+ 
+     for (ch = 0; ch < nch; ch++)
+-        bsac->max_scalefactor[ch] = bsac->che->ch[ch].ics.num_swb = get_bits(gb, 8);
++        bsac->max_scalefactor[ch] = get_bits(gb, 8);
+ 
+     bsac->base_band = get_bits(gb, 5);
+ 
+@@ -3798,22 +3796,35 @@ static int bsac_decode_frame(AACContext *ac, BSAC *bsac, int target_br,
+ 
+     if (nch == 2) {
+         bsac->che->ms_mode = get_bits(gb, 2);
+-        if (bsac->che->ms_mode == 1) {
+-            bsac->che->ms_mask[0] = 1;
+-        } else if (bsac->che->ms_mode == 2) {
+-            bsac->che->ms_mask[0] = 2;
++        if (bsac->che->ms_mode == 2) {
+             for (i = 0; i < MAX_SCFAC_BANDS; i++)
+-                bsac->che->ms_mask[i + 1] = 1;
++                bsac->che->ms_mask[i] = 1;
+         } else if (bsac->che->ms_mode == 3) {
+-            bsac->che->ms_mask[0] = 1;
+             bsac->is_intensity = 1;
+         }
+     }
+ 
+     for (ch = 0; ch < nch; ch++) {
++        IndividualChannelStream *ics = &bsac->che->ch[ch].ics;
++        const int idx = ac->m4ac.sampling_index;
++        ics->window_sequence[0] = bsac->che->ch[0].ics.window_sequence[0];
++        if (ics->window_sequence[0] == EIGHT_SHORT_SEQUENCE) {
++            ics->num_windows = 8;
++            ics->swb_offset = ff_swb_offset_128[idx];
++            ics->num_swb = ff_aac_num_swb_128[idx];
++            ics->tns_max_bands = ff_tns_max_bands_128[idx];
++        } else {
++            ics->num_windows = 1;
++            ics->swb_offset = ff_swb_offset_1024[idx];
++            ics->num_swb = ff_aac_num_swb_1024[idx];
++            ics->tns_max_bands = ff_tns_max_bands_1024[idx];
++        }
++        if (ics->max_sfb > ics->num_swb)
++            return -1;
+         bsac->che->ch[ch].tns.present = get_bits(gb, 1);
+         if (bsac->che->ch[ch].tns.present) {
+-            decode_tns(ac, &bsac->che->ch[ch].tns, gb, &bsac->che->ch[ch].ics);
++            if (decode_tns(ac, &bsac->che->ch[ch].tns, gb, ics) < 0)
++                return -1;
+         }
+ 
+         bsac->che->ch[ch].ics.ltp.present = get_bits(gb, 1);
+@@ -3903,7 +3914,8 @@ static int bsac_decode_frame_int(AVCodecContext *avctx, void *data,
+ 
+     // bsacAUDecode function maped
+ 
+-    bsac_decode_frame(ac, bsac, target, gb);
++    if (bsac_decode_frame(ac, bsac, target, gb) < 0)
++        return -1;
+     *data_size = 1024 * avctx->channels * sizeof(int16_t);
+     ac->fmt_conv.float_to_int16_interleave(data, (const float **)ac->output_data, 1024, avctx->channels);
+ 
